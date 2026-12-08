@@ -201,6 +201,8 @@ namespace PanzerSim
         float cmdYaw, cmdPitch;
         const float CmdZoomFov = 8.5f;     // Fernglas 6x30: 8,5 Grad Sehfeld
         public bool CommanderView => cmdMode;
+        public bool SightMode => sightMode;
+        public float ManualRange => manualRange;
         /// <summary>Test: Kommandantensicht in diese Richtung (Grad, Neigung positiv = nach unten).</summary>
         public void SetCommanderView(float yawDeg, float pitchDeg) { cmdMode = true; cmdYaw = yawDeg; cmdPitch = Mathf.Clamp(pitchDeg, -35f, 60f); }
 

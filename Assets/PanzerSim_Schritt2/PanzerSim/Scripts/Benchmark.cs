@@ -584,6 +584,52 @@ namespace PanzerSim
                 yield break;
             }
 
+            // -benchtutorial (mit -tutorial): Schritte so weit wie moeglich echt erledigen (fahren, zielen, Visier, schiessen ...), Bilder
+            if (System.Array.IndexOf(args, "-benchtutorial") >= 0 && pl != null && cam != null && Tutorial.On)
+            {
+                System.IO.Directory.CreateDirectory(outDir ?? ".");
+                string Shot(string n) => System.IO.Path.Combine(outDir ?? ".", n);
+                TankController.BenchDrive = false;
+                ScreenCapture.CaptureScreenshot(Shot("tutorial_1_fahren.png"));
+                for (int guard = 0; guard < 40 && !Tutorial.Done; guard++)
+                {
+                    int step = Tutorial.Step;
+                    float t0 = Time.time;
+                    bool real = true;
+                    while (Tutorial.Step == step && Time.time - t0 < 14f)
+                    {
+                        switch (step)
+                        {
+                            case 0: pl.AiControl(0.8f, 0f, false); break;                     // geradeaus in den Kreis
+                            case 1: case 4:
+                            {
+                                TankController near = Tutorial.Target;   // genau der markierte Zielpanzer
+                                if (near != null) { Vector3 d2 = near.transform.position + Vector3.up * 1.2f - Camera.main.transform.position; cam.SetView(Mathf.Atan2(d2.x, d2.z) * Mathf.Rad2Deg, -Mathf.Asin(d2.normalized.y) * Mathf.Rad2Deg); }
+                                if (step == 4 && pl.reloadLeft <= 0f && Time.time - t0 > 3f) pl.BenchFire();
+                                break;
+                            }
+                            case 2: TankCamera.BenchSight = true; break;
+                            case 5: { var l = pl.AmmoLoadout; if (l.Length > 1) pl.ammoIndex = l[1]; break; }
+                            case 6: if (Time.time - t0 > 1f) pl.NetTrackRepaired(); break;
+                            case 7: Smoke.Discharge(pl); break;
+                            case 8: TankCamera.BenchSight = false; TankCamera.BenchCmd = true; break;
+                            case 9: TankCamera.BenchCmd = false; if (!TeamHud.MapOpen) TeamHud.ToggleMap(pl, Camera.main); break;
+                            default: real = false; Tutorial.BenchNext(); break;   // Entfernung schaetzen: ueberspringen
+                        }
+                        if (step == 4 && Time.time - t0 > 2.5f && Time.time - t0 < 2.6f) ScreenCapture.CaptureScreenshot(Shot("tutorial_5_feuer.png"));
+                        yield return null;
+                    }
+                    if (Tutorial.Step == step) { real = false; Tutorial.BenchNext(); }
+                    Debug.Log($"BENCH-TUTORIAL Schritt {step + 1}: {(real ? "geschafft" : "uebersprungen")} nach {Time.time - t0:0.0} s -> {Tutorial.BenchText}");
+                    if (step == 6) ScreenCapture.CaptureScreenshot(Shot("tutorial_7_nach_reparatur.png"));
+                    yield return new WaitForSeconds(0.3f);
+                }
+                TeamHud.CloseMap();
+                yield return new WaitForSeconds(1f);
+                ScreenCapture.CaptureScreenshot(Shot("tutorial_fertig.png"));
+                yield return new WaitForSeconds(0.5f);
+            }
+
             // -benchwobble: Zittern von Wanne und Rohr waehrend der Fahrt messen (Abweichung vom geglaetteten Neigungswinkel)
             if (System.Array.IndexOf(args, "-noroughness") >= 0) TankController.GroundRoughness = 0f;
             if (System.Array.IndexOf(args, "-benchwobble") >= 0 && pl != null)

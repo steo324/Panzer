@@ -33,6 +33,7 @@ namespace PanzerSim
         bool duelMode { get => spMode == 3; set => SetMode(3, value); }
         bool defenseMode { get => spMode == 4; set => SetMode(4, value); }
         bool jetMode { get => spMode == 5; set => SetMode(5, value); }
+        bool tutorialMode { get => spMode == 6; set => SetMode(6, value); }
         void SetMode(int m, bool on) { if (on) spMode = m; else if (spMode == m) spMode = 0; }
         /// <summary>Luftangriffe: KI-Flugzeuge greifen an (Einzelspieler, alle Modi ausser Testflug; gespeichert).</summary>
         bool airRaids { get => PlayerPrefs.GetInt("luftangriffe", 0) == 1; set { PlayerPrefs.SetInt("luftangriffe", value ? 1 : 0); PlayerPrefs.Save(); } }
@@ -77,6 +78,7 @@ namespace PanzerSim
             Time.fixedDeltaTime = 0.01f;
             Application.runInBackground = true;   // Mehrspieler: auch ohne Fokus weiterrechnen
             WindowTitle.Apply(); Invoke(nameof(ApplyTitleLate), 1.5f);   // Spielname im Fenstertitel
+            if (!NetSync.Headless) Chat.Ensure();   // Chat im Mehrspieler (Enter)
             cam = Camera.main;
             tankCam = cam.GetComponent<TankCamera>();
             if (tankCam == null) tankCam = cam.gameObject.AddComponent<TankCamera>();
@@ -97,6 +99,7 @@ namespace PanzerSim
             ammoTestPending = Has("-ammodialog");   // Test: Munitionsfenster des gewaehlten Panzers oeffnen
             menuShot = Arg("-menushot");            // Test: Bild vom Menue (Unity-eigene Aufnahme)
             netShot = Arg("-netshot");              // Test: im Mehrspieler nach 15/35 s Bilder, nach 40 s beenden
+            friendsOpen = Has("-openfriends");      // Test: Freunde-Fenster (Bild mit -menushot)
             if (Arg("-playername") != null) GameSettings.NameOverride = Arg("-playername");
             if (int.TryParse(Arg("-team"), out int tmo)) GameSettings.TeamOverride = Mathf.Clamp(tmo, 0, 1);
             NetSync.ServerName = Arg("-name") ?? $"Ballistik-Server ({System.Environment.MachineName})";
@@ -120,6 +123,7 @@ namespace PanzerSim
                 if (Has("-duel")) duelMode = true;           // Test: Duell
                 if (Has("-defense")) defenseMode = true;     // Test: Verteidigung
                 if (Has("-air")) airRaidsBench = true;       // Test: Luftangriffe
+                if (Has("-tutorial")) { tutorialMode = true; mapIndex = 1; }   // Test: Tutorial
                 if (Has("-ground")) groundBench = true;       // Test: Bodenabwehr
                 if (int.TryParse(Arg("-tageszeit"), out int tod)) GameSettings.TimeOfDay = Mathf.Clamp(tod, 0, 4);   // Test: Tageszeit fuer Bilder
                 if (int.TryParse(Arg("-wetter"), out int wet)) Weather.Override = wet;   // Test: Wetter 0-3
@@ -410,6 +414,16 @@ namespace PanzerSim
         void StartGame()
         {
             if (jetMode && !netGame) { StartJetGame(); return; }
+            if (tutorialMode && !netGame)
+            {
+                BuildMap(mapIndex);
+                AirRaid.Stop(); GroundThreats.Stop(); WaveMode.Stop(); Conquest.Stop();
+                SpawnPlayer(); SpawnTargets();
+                Tutorial.Begin(map, () => player);
+                EnterPlaying();
+                return;
+            }
+            Tutorial.Stop();
             BuildMap(mapIndex);
             if ((airRaids || airRaidsBench) && !netGame) AirRaid.Begin(map, () => player); else AirRaid.Stop();
             if ((groundThreats || groundBench) && !netGame && !duelMode) { TeamStart(GameSettings.Team, out Vector2 gs, out float gy); TeamStart(1 - GameSettings.Team, out Vector2 go2, out _); if ((go2 - gs).magnitude > 300f) gy = Mathf.Atan2(go2.x - gs.x, go2.y - gs.y) * Mathf.Rad2Deg; else if (gs.magnitude > 300f) gy = Mathf.Atan2(-gs.x, -gs.y) * Mathf.Rad2Deg; GroundThreats.Begin(map, gs, gy, GameSettings.Team == 0 ? 1 : 0); } else GroundThreats.Stop();
@@ -517,6 +531,8 @@ namespace PanzerSim
             AirRaid.Stop();
             GroundThreats.Stop();
             Smoke.Clear();
+            Tutorial.Stop();
+            Chat.Clear();
             ArtyStrike.Reset();
         }
 
@@ -529,11 +545,14 @@ namespace PanzerSim
             {
                 // Statistik: Fahrzeit je Panzer, regelmaessig speichern
                 PlayerStats.Tick(Time.unscaledDeltaTime);
+                Friends.Tick(Time.unscaledDeltaTime, CurrentJoinCode, map != null ? map.Name : "Mehrspieler");
                 if (state == State.Playing && player != null && !player.destroyed) { statDrive += Time.deltaTime; if (statDrive >= 5f) { PlayerStats.Drive(player.spec.name, statDrive); statDrive = 0f; } }
             }
             if (netShot != null && state != State.Menu)
             {
                 float t0 = netShotT; netShotT += Time.unscaledDeltaTime;
+                if (t0 < 10f && netShotT >= 10f) Chat.BenchSend("Hallo aus dem Test (" + GameSettings.PlayerName + ")");
+                if (t0 < 30f && netShotT >= 30f) Debug.Log("NETSHOT-CHAT: " + Chat.Count + " Nachrichten, letzte: " + Chat.LastText);
                 if (t0 < 15f && netShotT >= 15f) { System.IO.Directory.CreateDirectory(netShot); ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(netShot, "netz_1.png")); }
                 if (t0 < 25f && netShotT >= 25f && player != null) TeamHud.ToggleMap(player, cam);
                 if (t0 < 27f && netShotT >= 27f) ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(netShot, "netz_karte.png"));
@@ -761,6 +780,7 @@ namespace PanzerSim
             else if (Accounts.Required && !Accounts.LoggedIn && state == State.Menu) DrawLogin(W, H);   // ohne Konto kein Spiel
             else if (accountsOpen) DrawAccountList(W, H);
             else if (statsOpen && state == State.Menu) DrawStats(W, H);
+            else if (friendsOpen && state == State.Menu) DrawFriends(W, H);
             else if (ammoOpen && state == State.Menu) DrawAmmo(W, H);
             else if (settingsOpen) DrawSettings(W, H);
             else if (state == State.Menu) DrawMenu(W, H);
@@ -850,20 +870,22 @@ namespace PanzerSim
 
             // ---- Spielmodus (Einzelspieler) ----
             GUILayout.Space(10);
-            string[] modeNames = { "Frei", "Wellen", "Eroberung", "Duell", "Verteidigung", "Testflug" };
-            for (int row = 0; row < 2; row++)
+            string[] modeNames = { "Frei", "Wellen", "Eroberung", "Duell", "Verteidigung", "Testflug", "Tutorial (Einsteiger)" };
+            for (int row = 0; row < 3; row++)
             {
                 GUILayout.BeginHorizontal();
-                for (int mi = row * 3; mi < row * 3 + 3; mi++)
+                for (int mi = row * 3; mi < Mathf.Min(row * 3 + 3, modeNames.Length); mi++)
                     if (GUILayout.Button(modeNames[mi], spMode == mi ? btnSel : btn, GUILayout.Height(36)) && spMode != mi)
                     {
                         if (mi == 5) mapIndex = 2;   // Testflug: Huegelland, 10 km, genug Platz zum Fliegen
+                        if (mi == 6) mapIndex = 1;   // Tutorial: Testgelaende
                         spMode = mi;
                     }
                 GUILayout.EndHorizontal();
             }
             if (duelMode) GUILayout.Label("1 gegen 1 gegen den gleichen Panzer als KI, in einer kleinen Kampfflaeche. 3 Rundensiege gewinnen.", text);
             if (defenseMode) GUILayout.Label("Gruene Stellung gegen 10 KI-Wellen aus mehreren Richtungen halten. 2 Verbuendete, 3 Leben.", text);
+            if (tutorialMode) GUILayout.Label("Schritt fuer Schritt: Fahren, Zielen, Visier, Entfernung, Schiessen, Munition, Reparieren, Nebel, Kommandant, Karte.", text);
             if (!jetMode)
             {
                 bool ar = airRaids;
@@ -881,6 +903,7 @@ namespace PanzerSim
             GUI.enabled = !GameUpdater.Busy && !relayBusy;
             if (GUILayout.Button("Serverliste / Mit Code beitreten", btnSel, GUILayout.Height(44))) OpenServerList();
             if (GUILayout.Button("Selbst hosten (Freunde treten mit Code bei)", btn, GUILayout.Height(40))) StartHostGame();
+            if (GUILayout.Button("Freunde", btn, GUILayout.Height(36))) { friendsOpen = true; Friends.Refresh(); }
             GUI.enabled = true;
             if (!string.IsNullOrEmpty(netMessage)) GUILayout.Label($"<color=#f77>{netMessage}</color>", text);
             GUILayout.EndArea();
@@ -1053,6 +1076,53 @@ namespace PanzerSim
             GUILayout.EndArea();
         }
 
+        // ================= Freunde =================
+        Vector2 friendScroll;
+        void DrawFriends(float W, float H)
+        {
+            GUI.DrawTexture(new Rect(0, 0, W, H), texShade);
+            var r = new Rect(W / 2f - 520, 130, 1040, 820);
+            GUI.Box(r, GUIContent.none, panel);
+            GUILayout.BeginArea(new Rect(r.x + 28, r.y + 22, r.width - 56, r.height - 44));
+            GUILayout.Label("FREUNDE", head);
+            if (!Accounts.LoggedIn) GUILayout.Label("Freunde gibt es nur mit Konto - bitte anmelden.", text);
+            GUILayout.Label("Online = in den letzten Minuten im Spiel gesehen. Spielt ein Freund in einem Mehrspieler-Spiel mit Code, kannst du direkt beitreten.", small);
+            GUILayout.Space(8);
+            friendScroll = GUILayout.BeginScrollView(friendScroll, GUILayout.Height(520));
+            string remove = null;
+            foreach (var f in Friends.List)
+            {
+                GUILayout.BeginHorizontal();
+                GUILayout.Label($"<b>{f.name}</b>", text, GUILayout.Width(260), GUILayout.Height(40));
+                GUILayout.Label(Friends.StatusText(f), text, GUILayout.Width(420), GUILayout.Height(40));
+                GUI.enabled = !string.IsNullOrEmpty(f.playingCode) && !relayBusy && !GameUpdater.Busy;
+                if (GUILayout.Button("Beitreten", btnSel, GUILayout.Width(150), GUILayout.Height(38))) { friendsOpen = false; StartJoinCode(f.playingCode); }
+                GUI.enabled = true;
+                if (GUILayout.Button("Entfernen", btn, GUILayout.Width(130), GUILayout.Height(38))) remove = f.name;
+                GUILayout.EndHorizontal();
+            }
+            if (Friends.List.Count == 0) GUILayout.Label(Friends.Busy ? "Lade ..." : "Noch keine Freunde in der Liste.", text);
+            GUILayout.EndScrollView();
+            if (remove != null) Friends.Remove(remove);
+            GUILayout.Space(8);
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("Kontoname:", text, GUILayout.Width(120), GUILayout.Height(36));
+            friendAdd = GUILayout.TextField(friendAdd, 20, GUILayout.Width(280), GUILayout.Height(36));
+            GUI.enabled = Accounts.LoggedIn && !Friends.Busy;
+            if (GUILayout.Button("Hinzufuegen", btnSel, GUILayout.Width(180), GUILayout.Height(38))) { Friends.Add(friendAdd); friendAdd = ""; }
+            GUI.enabled = true;
+            GUILayout.EndHorizontal();
+            if (Friends.Message.Length > 0) GUILayout.Label($"<color=#fd6>{Friends.Message}</color>", small);
+            GUILayout.FlexibleSpace();
+            GUILayout.BeginHorizontal();
+            GUI.enabled = !Friends.Busy;
+            if (GUILayout.Button("Aktualisieren", btn, GUILayout.Height(46))) Friends.Refresh();
+            GUI.enabled = true;
+            if (GUILayout.Button("Schliessen", btnSel, GUILayout.Height(46))) friendsOpen = false;
+            GUILayout.EndHorizontal();
+            GUILayout.EndArea();
+        }
+
         // ================= Statistik und Rangliste =================
         Vector2 rankScroll;
         void DrawStats(float W, float H)
@@ -1102,6 +1172,10 @@ namespace PanzerSim
         string menuShot, netShot;
         float statDrive;
         bool statsOpen;
+        bool friendsOpen;
+        string friendAdd = "";
+        /// <summary>Beitrittscode des laufenden Mehrspieler-Spiels (fuer Freunde), sonst leer.</summary>
+        string CurrentJoinCode => netGame && !connecting ? (hostCode.Length > 0 ? hostCode : viaRelay ? ipText : "") : "";
         float netShotT;
         void OpenAmmoTest() => OpenAmmo(Tanks[tankIndex]());
         void OpenAmmo(TankSpec s)

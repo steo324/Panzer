@@ -33,5 +33,23 @@ namespace PanzerSim
 
         [Rpc(SendTo.NotServer)]
         void LogRpc(string line) => RangeLog.AddLocal(line);
+
+        // ---- Chat: Client -> Server (Absender bestimmt der Server) -> alle ----
+        public void SendChat(string text, bool teamOnly) { if (IsSpawned) ChatToServerRpc(text, teamOnly); }
+        readonly System.Collections.Generic.Dictionary<ulong, float> chatTimes = new System.Collections.Generic.Dictionary<ulong, float>();
+        [Rpc(SendTo.Server)]
+        void ChatToServerRpc(string text, bool teamOnly, RpcParams rp = default)
+        {
+            ulong from = rp.Receive.SenderClientId;
+            if (chatTimes.TryGetValue(from, out float t) && Time.unscaledTime - t < 0.8f) return;   // nicht fluten
+            chatTimes[from] = Time.unscaledTime;
+            text = Chat.Clean(text);
+            if (text.Length == 0) return;
+            NetSync.PlayerInfoOf(from, out string name, out int team);
+            if (NetSync.Headless) Debug.Log($"[Chat] {(teamOnly ? "(Team) " : "")}{name}: {text}");
+            ChatAllRpc(name, team, teamOnly, text);
+        }
+        [Rpc(SendTo.ClientsAndHost)]
+        void ChatAllRpc(string from, int team, bool teamOnly, string text) => Chat.Receive(from, team, teamOnly, text);
     }
 }

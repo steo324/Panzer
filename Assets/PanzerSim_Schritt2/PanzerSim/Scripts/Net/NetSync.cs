@@ -50,6 +50,8 @@ namespace PanzerSim
 
         struct PlayerInfo { public int tank, team; public string name; }
         static readonly Dictionary<ulong, PlayerInfo> players = new Dictionary<ulong, PlayerInfo>();
+        /// <summary>Name und Team eines verbundenen Spielers (Server).</summary>
+        public static bool PlayerInfoOf(ulong clientId, out string name, out int team) { bool ok = players.TryGetValue(clientId, out var p); name = ok ? p.name : $"Spieler {clientId}"; team = ok ? p.team : 0; return ok; }
 
         /// <summary>Angaben fuer die Serverliste aktualisieren (Server/Host, im Hauptthread).</summary>
         public static void UpdateQueryInfo(string mapName, ushort port)

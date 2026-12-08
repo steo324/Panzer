@@ -7,6 +7,8 @@ namespace PanzerSim
     /// </summary>
     public static class Inp
     {
+        /// <summary>Im Chat wird getippt: Spieltasten ruhen.</summary>
+        public static bool Typing;
 #if ENABLE_INPUT_SYSTEM
         static UnityEngine.InputSystem.Controls.KeyControl Map(KeyCode k)
         {
@@ -40,6 +42,8 @@ namespace PanzerSim
                 case KeyCode.F3: return kb.f3Key;
                 case KeyCode.Space: return kb.spaceKey;
                 case KeyCode.Escape: return kb.escapeKey;
+                case KeyCode.Return: return kb.enterKey;
+                case KeyCode.KeypadEnter: return kb.numpadEnterKey;
                 case KeyCode.LeftShift: return kb.leftShiftKey;
                 case KeyCode.LeftControl: return kb.leftCtrlKey;
                 case KeyCode.Alpha1: return kb.digit1Key;
@@ -55,8 +59,10 @@ namespace PanzerSim
             }
         }
 
-        public static bool Held(KeyCode k) { var c = Map(k); return c != null && c.isPressed; }
-        public static bool Down(KeyCode k) { var c = Map(k); return c != null && c.wasPressedThisFrame; }
+        public static bool Held(KeyCode k) { if (Typing) return false; var c = Map(k); return c != null && c.isPressed; }
+        public static bool Down(KeyCode k) { if (Typing) return false; var c = Map(k); return c != null && c.wasPressedThisFrame; }
+        /// <summary>Taste gedrueckt, auch waehrend im Chat getippt wird (Chat selbst: Enter).</summary>
+        public static bool RawDown(KeyCode k) { var c = Map(k); return c != null && c.wasPressedThisFrame; }
 
         static UnityEngine.InputSystem.Mouse M => UnityEngine.InputSystem.Mouse.current;
         public static bool FireDown => M != null && M.leftButton.wasPressedThisFrame;
@@ -72,8 +78,9 @@ namespace PanzerSim
         public static Vector2 MouseDelta => M != null ? M.delta.ReadValue() * 0.1f : Vector2.zero;
         public static float Scroll => M != null ? Mathf.Sign(M.scroll.ReadValue().y) * (Mathf.Abs(M.scroll.ReadValue().y) > 0.01f ? 1f : 0f) : 0f;
 #else
-        public static bool Held(KeyCode k) => Input.GetKey(k);
-        public static bool Down(KeyCode k) => Input.GetKeyDown(k);
+        public static bool Held(KeyCode k) => !Typing && Input.GetKey(k);
+        public static bool Down(KeyCode k) => !Typing && Input.GetKeyDown(k);
+        public static bool RawDown(KeyCode k) => Input.GetKeyDown(k);
         public static bool FireDown => Input.GetMouseButtonDown(0);
         public static bool FireHeld => Input.GetMouseButton(0);
         public static bool LookHeld => Input.GetMouseButton(1);
