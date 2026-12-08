@@ -622,6 +622,40 @@ namespace PanzerSim
         };
 
         /// <summary>
+        /// M10 GMC "Wolverine" (USA, 1943): Jagdpanzer auf Sherman-Fahrgestell (M4A2, GM-Doppeldiesel). Offener Turm mit 3-Zoll-Kanone M7,
+        /// Gegengewicht hinten, Turm von Hand gedreht (langsam). Duenne geneigte Panzerung mit aufgeschraubten Zusatzplatten.
+        /// Ohne Koax-MG (nur M2 auf dem Turmheck) - hier als M1919 gefuehrt.
+        /// Modell: "M10 GMC Wolverine + Inside" von Sankocho_DePoligonos (sketchfab.com/sankocho), CC BY 4.0 - gerigged mit Tools/Blender/rig_m10.py.
+        /// </summary>
+        public static TankSpec M10 => new TankSpec
+        {
+            name = "M10 Wolverine", nation = Nation.USA,
+            // GM 6046 Doppeldiesel 375 PS; 29,6 t; 51 km/h
+            massT = 29.6f, powerPS = 375f, maxSpeedKmh = 51f, reverseKmh = 6f, turnRateDegS = 28f,
+            hullLength = 5.96f, hullWidth = 3.05f, hullHeight = 1.34f, clearance = 0.43f,
+            trackWidth = 0.42f, trackInset = 0.64f,      // Kettenmitte bei x = 1,10 m
+            hullFront = new Armor(38, 55), hullRear = new Armor(19, 0), hullSide = new Armor(19, 38),
+            hullRoof = new Armor(10, 0), hullBottom = new Armor(13, 0),
+            meshArmor = true, meshArmorFixWinding = true,
+            hullFrontLower = new Armor(51, 45, ArmorMaterial.Cast), hullGlacis = new Armor(38, 55), hullLowerSide = new Armor(25, 0),
+            turretLength = 2.6f, turretWidth = 2.1f, turretHeight = 0.85f, turretOffsetZ = -0.06f,
+            turretFront = new Armor(57, 45), turretSide = new Armor(25, 20), turretRear = new Armor(25, 0),
+            turretRoof = new Armor(1, 0),                // oben offen
+            mantlet = new Armor(57, 0, ArmorMaterial.Cast),
+            traverseDegS = 5f, elevationDegS = 4f, minElevation = -10f, maxElevation = 19f,   // Handkurbel: 360 Grad in rund 80 s
+            // 3 in M7: M62 APCBC, M79 AP, M42A1 HE
+            ammoCapacity = 54, ammoIndex = 3, ammo = new[] { 3, 70, 71 }, reloadS = 6f, barrelLength = 2.8f, gunPivotFromModel = true, mgType = 4,
+            sightType = SightType.US, sightFov = 12f, sightMag = 3f, sightName = "M51",
+            modelResource = "Modelle/M10", modelScale = 1f,
+            modelTurretBone = "turret", modelGunBone = "cannon",
+            // Leitrad hinten (radL0), 6 Laufrollen (VVSS, 508 mm), Antriebsrad vorne (radL7), 3 Stuetzrollen auf den Drehgestellen
+            wheelBoneLeft = "radL", wheelBoneRight = "radR", wheelBoneCount = 8, wheelRadius = 0.243f,
+            linkTracks = true, idlerRadius = 0.278f, sprocketRadius = 0.30f,
+            trackPitch = 0.152f, trackShoeWidth = 0.42f, trackThickness = 0.05f, trackSag = 0.04f,
+            returnRollerLeft = "rollL", returnRollerRight = "rollR", returnRollerCount = 3, returnRollerRadius = 0.134f
+        };
+
+        /// <summary>
         /// Sherman Firefly VC (britisch, 1944, auf M4A4): 17-Pfuender (76,2 mm) - der einzige westalliierte Panzer, der Tiger und Panther
         /// frontal auf normale Kampfentfernung bekaempfen konnte. Funker/Bug-MG entfallen (Platz fuer Munition), Funkgeraet im Turmanbau hinten.
         /// Modell: "M4 Sherman Firefly" von barking_dogo (sketchfab.com/barking_dogo), CC BY 4.0 - gerigged mit Tools/Blender/rig_firefly.py.
@@ -653,6 +687,69 @@ namespace PanzerSim
             linkTracks = true, idlerRadius = 0.287f, sprocketRadius = 0.31f,
             trackPitch = 0.152f, trackShoeWidth = 0.42f, trackThickness = 0.05f, trackSag = 0.04f,
             returnRollerLeft = "rollL", returnRollerRight = "rollR", returnRollerCount = 3, returnRollerRadius = 0.112f
+        };
+
+        /// <summary>
+        /// Cromwell IV (britisch, 1944): schnellster Kampfpanzer seiner Zeit dank Rolls-Royce-Meteor (Flugmotor Merlin ohne Lader),
+        /// Christie-Laufwerk mit 5 grossen Laufrollen. 75 mm QF Mk V verschiesst die amerikanische 75-mm-Munition. Besa koaxial und im Bug.
+        /// Modell: "Cromwell Light British Tank" von 4MK1LL1CK (sketchfab.com/4MK1LL1CK), CC BY 4.0 - gerigged mit Tools/Blender/rig_cromwell.py.
+        /// </summary>
+        public static TankSpec Cromwell => new TankSpec
+        {
+            name = "Cromwell IV", nation = Nation.UK,
+            // Rolls-Royce Meteor 600 PS; 27,9 t; 64 km/h
+            massT = 27.9f, powerPS = 600f, maxSpeedKmh = 64f, reverseKmh = 8f, turnRateDegS = 30f,
+            hullLength = 6.35f, hullWidth = 2.91f, hullHeight = 1.4f, clearance = 0.40f,
+            trackWidth = 0.36f, trackInset = 0.38f,      // Kettenmitte bei x = 1,25 m
+            hullFront = new Armor(64, 0), hullRear = new Armor(32, 0), hullSide = new Armor(32, 0),
+            hullRoof = new Armor(20, 0), hullBottom = new Armor(8, 0),
+            meshArmor = true, meshArmorFixWinding = true,
+            hullFrontLower = new Armor(57, 20), hullGlacis = new Armor(30, 70), hullLowerSide = new Armor(32, 0),
+            turretLength = 1.9f, turretWidth = 1.9f, turretHeight = 0.75f, turretOffsetZ = 0.57f,
+            turretFront = new Armor(76, 0), turretSide = new Armor(63, 0), turretRear = new Armor(57, 0),
+            turretRoof = new Armor(20, 0), mantlet = new Armor(76, 0, ArmorMaterial.Cast),
+            traverseDegS = 22f, elevationDegS = 5f, minElevation = -12.5f, maxElevation = 20f,
+            // 75 mm QF Mk V (aufgebohrter 6-Pfuender): M61 APCBC, M72 AP, M48 HE
+            ammoCapacity = 64, ammoIndex = 2, ammo = new[] { 2, 6, 13 }, reloadS = 6f, barrelLength = 2.2f, gunPivotFromModel = true, mgType = 4,
+            // Zielfernrohr No. 50 x3 L: 3-fach, 12 Grad
+            sightType = SightType.US, sightFov = 12f, sightMag = 3f, sightName = "No. 50 x3 L",
+            modelResource = "Modelle/Cromwell", modelScale = 1f,
+            modelTurretBone = "turret", modelGunBone = "cannon",
+            // Antriebsrad hinten (radL0, leerer Knoten), 5 Christie-Laufrollen (radL1-5), Leitrad vorne (radL6, leerer Knoten)
+            wheelBoneLeft = "radL", wheelBoneRight = "radR", wheelBoneCount = 7, wheelRadius = 0.389f,
+            linkTracks = true, idlerRadius = 0.367f, sprocketRadius = 0.311f,
+            trackPitch = 0.10f, trackShoeWidth = 0.36f, trackThickness = 0.05f, trackSag = 0.03f
+        };
+
+        /// <summary>
+        /// Churchill VII (britisch, 1944): Infanteriepanzer - langsam, aber mit 152 mm Bug so dick gepanzert wie ein Tiger.
+        /// 11 kleine Laufrollen je Seite, die Kette laeuft ueber die ganze Wannenhoehe. 75 mm QF Mk V wie der Cromwell, Besa koaxial und im Bug.
+        /// Modell: "low-poly Churchill Mk. VII" von D_U (sketchfab.com/DU1701), CC BY 4.0 - gerigged mit Tools/Blender/rig_churchill.py.
+        /// </summary>
+        public static TankSpec Churchill => new TankSpec
+        {
+            name = "Churchill VII", nation = Nation.UK,
+            // Bedford Zwoelfzylinder-Boxer 350 PS; 40,7 t; 20 km/h
+            massT = 40.7f, powerPS = 350f, maxSpeedKmh = 20f, reverseKmh = 5f, turnRateDegS = 18f,
+            hullLength = 6.99f, hullWidth = 3.24f, hullHeight = 1.26f, clearance = 0.42f,
+            trackWidth = 0.54f, trackInset = 0.86f,      // Kettenmitte bei x = 1,03 m
+            hullFront = new Armor(152, 0), hullRear = new Armor(50, 0), hullSide = new Armor(95, 0),
+            hullRoof = new Armor(20, 0), hullBottom = new Armor(19, 0),
+            meshArmor = true, meshArmorFixWinding = true,
+            hullFrontLower = new Armor(140, 20), hullGlacis = new Armor(58, 70), hullLowerSide = new Armor(95, 0),
+            turretLength = 2.3f, turretWidth = 1.9f, turretHeight = 0.9f, turretOffsetZ = -0.33f,
+            turretFront = new Armor(152, 0, ArmorMaterial.Cast), turretSide = new Armor(95, 0, ArmorMaterial.Cast),
+            turretRear = new Armor(95, 0, ArmorMaterial.Cast), turretRoof = new Armor(20, 0), mantlet = new Armor(152, 0, ArmorMaterial.Cast),
+            traverseDegS = 14f, elevationDegS = 4f, minElevation = -12.5f, maxElevation = 20f,
+            // 75 mm QF Mk V: M61 APCBC, M72 AP, M48 HE
+            ammoCapacity = 84, ammoIndex = 2, ammo = new[] { 2, 6, 13 }, reloadS = 6f, barrelLength = 1.9f, gunPivotFromModel = true, mgType = 4,
+            sightType = SightType.US, sightFov = 12f, sightMag = 3f, sightName = "No. 50 x3 L",
+            modelResource = "Modelle/Churchill", modelScale = 1f,
+            modelTurretBone = "turret", modelGunBone = "cannon",
+            // Antriebsrad hinten (radL0), 11 Laufrollen (radL1-11, die aeusseren hochgesetzt), Leitrad vorne (radL12)
+            wheelBoneLeft = "radL", wheelBoneRight = "radR", wheelBoneCount = 13, wheelRadius = 0.155f,
+            linkTracks = true, idlerRadius = 0.314f, sprocketRadius = 0.314f,
+            trackPitch = 0.20f, trackShoeWidth = 0.54f, trackThickness = 0.06f, trackSag = 0.0f
         };
 
         /// <summary>

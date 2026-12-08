@@ -160,6 +160,9 @@ namespace PanzerSim
             // KV-2: 152 mm Haubitze M-10T (getrennte Munition, kurzes Rohr)
             new ShellData("BR-540", "152 mm M-10T (KV-2)", ShellType.APHE, 152f, 51.1f, 432f, 0.48f) { dragCoefficient = 0.30f },   // 68  Betonbrech-/Panzergranate
             new ShellData("OF-530", "152 mm M-10T (KV-2)", ShellType.HE,   152f, 40.0f, 436f, 5.9f) { dragCoefficient = 0.32f },    // 69  Sprenggranate
+            // 3-Zoll-Kanone M7 (M10 Wolverine): gleiche Geschosse wie die 76 mm M1, dazu Vollgeschoss und Sprenggranate
+            new ShellData("M79 AP",   "3 in M7 (M10)", ShellType.AP, 76.2f, 6.80f, 792f, 0.0f),                                       // 70  Vollgeschoss
+            new ShellData("M42A1 HE", "3 in M7 (M10)", ShellType.HE, 76.2f, 5.84f, 800f, 0.39f) { dragCoefficient = 0.33f },     // 71  Sprenggranate
         };
     }
 }
