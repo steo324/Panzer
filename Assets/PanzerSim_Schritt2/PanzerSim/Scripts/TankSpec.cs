@@ -378,6 +378,36 @@ namespace PanzerSim
             returnRollerLeft = "rollL", returnRollerRight = "rollR", returnRollerCount = 3, returnRollerRadius = 0.19f
         };
 
+        /// <summary>
+        /// KV-2 (1940): KV-1-Fahrgestell mit riesigem Turm MT-1 und der 152-mm-Haubitze M-10T (getrennte Munition: Laden ~20 s).
+        /// Modell: "KV-2 heavy tank 1940" von Yury Misiyuk (sketchfab.com/Tim0), CC BY 4.0 - gerigged mit Tools/Blender/rig_kv2.py.
+        /// </summary>
+        public static TankSpec KV2 => new TankSpec
+        {
+            name = "KV-2 (1940)", nation = Nation.USSR,
+            // V-2K Diesel 600 PS; 52 t; ~28 km/h (der schwere Turm bremst)
+            massT = 52f, powerPS = 600f, maxSpeedKmh = 28f, reverseKmh = 6f, turnRateDegS = 15f,
+            hullLength = 6.79f, hullWidth = 3.32f, hullHeight = 1.27f, clearance = 0.44f,
+            trackWidth = 0.70f, trackInset = 0.67f,
+            hullFront = new Armor(75, 30), hullRear = new Armor(60, 50), hullSide = new Armor(75, 0),
+            hullRoof = new Armor(30, 0), hullBottom = new Armor(30, 0),
+            meshArmor = true, meshArmorFixWinding = true,
+            hullFrontLower = new Armor(75, 25), hullGlacis = new Armor(60, 70), hullLowerSide = new Armor(75, 0),
+            turretLength = 2.9f, turretWidth = 1.9f, turretHeight = 1.6f, turretOffsetZ = 0.3f,
+            turretFront = new Armor(75, 0), turretSide = new Armor(75, 0), turretRear = new Armor(75, 0),
+            turretRoof = new Armor(40, 0), mantlet = new Armor(110, 0, ArmorMaterial.Cast),
+            traverseDegS = 6f, elevationDegS = 3f, minElevation = -3f, maxElevation = 18f,   // 12-t-Turm: langsam, schief kaum drehbar
+            ammoCapacity = 36, ammoIndex = 68, ammo = new[] { 68, 69 }, reloadS = 20f, barrelLength = 3.7f, gunPivotFromModel = true, mgType = 1,
+            // TOD-9: 2,5-fach, 26 Grad
+            sightType = SightType.Soviet, sightFov = 26f, sightMag = 2.5f, sightName = "TOD-9",
+            modelResource = "Modelle/KV2", modelScale = 1f,
+            modelTurretBone = "turret", modelGunBone = "cannon",
+            wheelBoneLeft = "radL", wheelBoneRight = "radR", wheelBoneCount = 8, wheelRadius = 0.299f,
+            linkTracks = true, idlerRadius = 0.454f, sprocketRadius = 0.341f,
+            trackPitch = 0.16f, trackShoeWidth = 0.70f, trackThickness = 0.06f, trackSag = 0.04f,
+            returnRollerLeft = "rollL", returnRollerRight = "rollR", returnRollerCount = 3, returnRollerRadius = 0.20f
+        };
+
         /// <summary>IS-1 (IS-85, 1943): 85 mm D-5T, gestufter Bug 120 mm. 4 Mann, DT koaxial (zusaetzlich Heck-DT im Turm).</summary>
         public static TankSpec IS1 => new TankSpec
         {

@@ -157,6 +157,9 @@ namespace PanzerSim
             // KI-Flugzeuge (Luftangriffe)
             new ShellData("250-kg-Bombe", "Abwurfbombe (KI-Flugzeug)", ShellType.HE, 370f, 250f, 150f, 125f) { dragCoefficient = 0.15f },   // 66  Sprengbombe, 125 kg Sprengstoff
             new ShellData("Panzerfaust 60", "Panzerfaust (Infanterie)", ShellType.HEAT, 149f, 3.0f, 45f, 0.8f) { heatPenMm = 200f, dragCoefficient = 0.4f },   // 67  Hohlladung, langsam: im Bogen schiessen
+            // KV-2: 152 mm Haubitze M-10T (getrennte Munition, kurzes Rohr)
+            new ShellData("BR-540", "152 mm M-10T (KV-2)", ShellType.APHE, 152f, 51.1f, 432f, 0.48f) { dragCoefficient = 0.30f },   // 68  Betonbrech-/Panzergranate
+            new ShellData("OF-530", "152 mm M-10T (KV-2)", ShellType.HE,   152f, 40.0f, 436f, 5.9f) { dragCoefficient = 0.32f },    // 69  Sprenggranate
         };
     }
 }

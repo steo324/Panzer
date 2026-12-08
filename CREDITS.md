@@ -24,6 +24,7 @@ Alle unter **CC BY 4.0** stehenden Werke: Lizenz <https://creativecommons.org/li
 | M4A1E9 Sherman | Sem ([sketchfab.com/Sem-Hofstede](https://sketchfab.com/Sem-Hofstede)) | Sketchfab | gerigged, Kette ersetzt |
 | „T-34-85“ | DedRam ([sketchfab.com/heirohindrima](https://sketchfab.com/heirohindrima)) | [Sketchfab](https://sketchfab.com/3d-models/t-34-85-2ee073a782b149f88c3cb223293feaaf) | gerigged, Kette ersetzt |
 | „Panzerhaubitze 2000“ | gogiart ([sketchfab.com/agt14032013](https://sketchfab.com/agt14032013)) | [Sketchfab](https://sketchfab.com/3d-models/panzerhaubitze-2000-16fd81fed1c445a6a608a14847ae44d1) | gerigged, Teile umsortiert, abstehende Flächen entfernt |
+| „KV-2 heavy tank 1940“ | Yury Misiyuk ([sketchfab.com/Tim0](https://sketchfab.com/Tim0)) | [Sketchfab](https://sketchfab.com/3d-models/kv-2-heavy-tank-1940-ed4ce3da390e4aa6bddb0c7507fa93cd) | gedreht, in Wanne/Turm/Haubitze mit Blende/Laufrollen/Stuetzrollen zerlegt, Kette ersetzt, Texturen verkleinert (`Tools/Blender/rig_kv2.py`) |
 | Weizenbüschel | ebmclachlan ([sketchfab.com/ebmclachlan](https://sketchfab.com/ebmclachlan)) | Sketchfab | für Felder vervielfältigt |
 
 ## Deko-Modell (CC BY-NC-SA 4.0)
