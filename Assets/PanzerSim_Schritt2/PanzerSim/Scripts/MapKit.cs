@@ -470,6 +470,23 @@ namespace PanzerSim
 
         public delegate void WeightFn(int gx, int gz, float[] w);
 
+        /// <summary>
+        /// Wiesen-Flecken: auf grossen Wiesen wiederholt sich sonst dieselbe Textur und das Land wirkt aus der Ferne wie
+        /// eine glatte gruene Flaeche. Mischt in mehreren Groessen dunkle, satte Wiese (Bodenart 3) und vereinzelt trockene,
+        /// kahle Stellen (Bodenart 2) unter die normale Wiese (Bodenart 0). Felder, Wege und Fels bleiben unberuehrt.
+        /// </summary>
+        public static void GrassPatches(float wx, float wz, float[] w)
+        {
+            float g = w[0];
+            if (g <= 0.01f) return;
+            float n = Mathf.PerlinNoise(wx * 0.0062f + 31.7f, wz * 0.0062f + 12.3f) * 0.55f
+                    + Mathf.PerlinNoise(wx * 0.021f + 5.1f, wz * 0.021f + 77.7f) * 0.30f
+                    + Mathf.PerlinNoise(wx * 0.075f + 51.3f, wz * 0.075f + 9.9f) * 0.15f;
+            float dark = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.44f, 0.70f, n)) * 0.8f;
+            float dry = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.30f, 0.20f, n)) * 0.28f;
+            w[3] += g * dark; w[2] += g * dry; w[0] = g * (1f - dark - dry);
+        }
+
         /// <summary>Gelaende aus Kacheln (2 km, 513 Punkte). weights fuellt je Rasterpunkt vier Gewichte (Summe egal).</summary>
         public static void Build(Transform root, float[] H, int G, float size, float maxH, int tiles, int group, TerrainLayer[] layers, Material tm, WeightFn weights, float pixelError = 5f, int ares = 512)
         {
@@ -502,6 +519,7 @@ namespace PanzerSim
                                 int gz = ttz * (tres - 1) + Mathf.RoundToInt(iz * (tres - 1) / (float)(ares - 1));
                                 w[0] = w[1] = w[2] = w[3] = 0f;
                                 weights(gx, gz, w);
+                                GrassPatches(gx * size / (G - 1) - half, gz * size / (G - 1) - half, w);
                                 float sum = w[0] + w[1] + w[2] + w[3];
                                 if (sum <= 0f) { w[0] = 1f; sum = 1f; }
                                 for (int k = 0; k < 4; k++) a[iz, ix, k] = w[k] / sum;
@@ -521,6 +539,26 @@ namespace PanzerSim
                 }
             Terrain.SetConnectivityDirty();
             Physics.SyncTransforms();
+        }
+
+        /// <summary>
+        /// Wasser-Material: Shader "Wasser" (bewegte Wellen, Himmelsspiegelung, Sonnenglanz). flow = Stroemung (1 Fluss, klein = stehend).
+        /// Ohne den Shader (Server) ein einfaches glattes Lit-Material in der Ersatzfarbe.
+        /// </summary>
+        public static Material WaterMaterial(Color fallback, float flow = 1f)
+        {
+            var sh = Shader.Find("PanzerSim/Wasser");
+            if (sh == null) sh = Resources.Load<Shader>("Shaders/Wasser");
+            if (sh == null)
+            {
+                var m0 = new Material(GameMap.Mat(fallback));
+                if (m0.HasProperty("_Smoothness")) m0.SetFloat("_Smoothness", 0.9f);
+                return m0;
+            }
+            var m = new Material(sh) { name = "Wasser" };
+            m.SetVector("_Flow", new Vector4(0.25f * flow, 0.08f * flow, 0f, 0f));
+            m.SetFloat("_WaveStrength", Mathf.Lerp(0.06f, 0.14f, flow));   // sanfte Wellen (staerker wirkt fleckig)
+            return m;
         }
 
         /// <summary>Wasserband (Fluss, Bach, Kanal) entlang einer Linie; level = Wasserspiegel je Punkt. Ohne Kollision.</summary>

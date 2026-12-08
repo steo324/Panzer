@@ -381,7 +381,7 @@ namespace PanzerSim
                     // Licht: Mischung aus Kugel- und Kronen-Normale; Verdeckung: unten und innen dunkler
                     Vector3 q = p - cc;
                     Vector3 cn = new Vector3(q.x / (cr.x * cr.x), q.y / (cr.y * cr.y), q.z / (cr.z * cr.z)).normalized;
-                    Vector3 nn = (cn * 0.7f + dir * 0.3f).normalized;
+                    Vector3 nn = (cn * 0.8f + dir * 0.2f).normalized;   // ueberwiegend Kronen-Normale: weiches, rundes Licht
                     float rel = Mathf.Clamp01((p.y - (cc.y - cr.y)) / (2f * cr.y));
                     float outw = Mathf.Clamp01(new Vector3(q.x / cr.x, q.y / cr.y, q.z / cr.z).magnitude);
                     float ao = Mathf.Lerp(0.42f, 1f, Mathf.Clamp01(rel * 0.8f + 0.2f)) * Mathf.Lerp(0.6f, 1f, outw);
@@ -549,8 +549,9 @@ namespace PanzerSim
                     Vector3 to = cc + new Vector3(Mathf.Cos(a) * cr.x * 0.55f, b.Rnd(-0.2f, 0.4f) * cr.y, Mathf.Sin(a) * cr.z * 0.55f);
                     b.Tube(from, to, trunkR * 0.45f, trunkR * 0.15f, 4, 1, bark, spots);
                 }
-            int n = lod == 0 ? blobs : 4;
-            int rings = 4, segs = lod == 0 ? 7 : 6;
+            // nah: anderthalbmal so viele, kleinere und rundere Laubballen - die Krone wirkt wolkig statt kantig wie ein Felsbrocken
+            int n = lod == 0 ? (columnar ? blobs + 2 : blobs + blobs / 2 + 1) : 5;
+            int rings = lod == 0 ? 5 : 4, segs = lod == 0 ? 9 : 7;
             for (int i = 0; i < n; i++)
             {
                 Vector3 o; Vector3 rad;
@@ -571,11 +572,11 @@ namespace PanzerSim
                     float a = i * 2.39996f + b.Rnd(-0.3f, 0.3f);
                     float lat = lod == 0 ? b.Rnd(-0.35f, 0.75f) : (i == 1 ? 0.6f : i == 2 ? -0.1f : 0.2f);
                     Vector3 d = new Vector3(Mathf.Cos(a) * Mathf.Cos(lat), Mathf.Sin(lat), Mathf.Sin(a) * Mathf.Cos(lat));
-                    o = Vector3.Scale(d, cr) * 0.52f;
-                    rad = cr * (lod == 0 ? b.Rnd(0.42f, 0.55f) : 0.52f) * blobScale;
+                    o = Vector3.Scale(d, cr) * (lod == 0 ? b.Rnd(0.5f, 0.64f) : 0.52f);
+                    rad = cr * (lod == 0 ? b.Rnd(0.34f, 0.46f) : 0.52f) * blobScale;
                     if (droop) { o.y -= cr.y * 0.25f; rad.y *= 1.25f; }
                 }
-                b.Blob(cc + o, rad, rings, segs, leaf, cc, cr);
+                b.Blob(cc + o, rad, rings, segs, leaf * b.Rnd(0.92f, 1.08f), cc, cr, lod == 0 ? 0.09f : 0.16f);
             }
             if (droop && lod == 0)
             {

@@ -781,7 +781,7 @@ namespace PanzerSim
         void BuildWater(Transform root)
         {
             if (NetSync.Headless) return;
-            var mat = new Material(GameMap.Mat(new Color(0.22f, 0.28f, 0.24f)));
+            var mat = TerrainKit.WaterMaterial(new Color(0.22f, 0.28f, 0.24f), 0.2f);   // Kanaele: fast stehend
             if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.9f);
             var parent = new GameObject("Gewaesser").transform; parent.SetParent(root, false);
             foreach (var w in waters)

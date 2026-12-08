@@ -616,7 +616,7 @@ namespace PanzerSim
         {
             if (NetSync.Headless) return;
             var parent = new GameObject("Gewaesser").transform; parent.SetParent(root, false);
-            var mat = new Material(GameMap.Mat(new Color(0.16f, 0.24f, 0.26f)));
+            var mat = TerrainKit.WaterMaterial(new Color(0.16f, 0.24f, 0.26f), 0.15f);   // Teiche: fast stehend
             if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.9f);
             foreach (var a in areas)
             {

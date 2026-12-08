@@ -65,8 +65,8 @@ namespace PanzerSim
 
             color = profile.Add<ColorAdjustments>(true);
             color.postExposure.Override(0.45f);    // ACES dunkelt ab - etwas heller belichten
-            color.contrast.Override(8f);
-            color.saturation.Override(-6f);        // leicht entsaettigt, wirkt natuerlicher/filmischer
+            color.contrast.Override(15f);           // mehr Tiefe: Schatten satter, Licht klarer (vorher wirkte alles flach)
+            color.saturation.Override(4f);         // Gruen und Himmel etwas kraeftiger (vorher grau-blass)
 
             white = profile.Add<WhiteBalance>(true);
             white.temperature.Override(6f);        // etwas waermer (Nachmittagslicht)
@@ -110,8 +110,8 @@ namespace PanzerSim
             new DayLook { elev = 58f, azim = 185f, sunI = 1.9f, temp = 2f, exposure = 0.35f, fogDensity = 0.0002f, fogFalloff = 0.008f, sunGlow = 0.3f,
                           sun = new Color(1f, 0.97f, 0.92f), fog = new Color(0.70f, 0.77f, 0.86f), sunFog = new Color(0.95f, 0.93f, 0.88f), skyTint = new Color(0.50f, 0.56f, 0.64f) },
             // Nachmittag (wie bisher): leicht warm
-            new DayLook { elev = 36f, azim = 228f, sunI = 1.7f, temp = 6f, exposure = 0.45f, fogDensity = 0.00038f, fogFalloff = 0.010f, sunGlow = 0.5f,
-                          sun = new Color(1f, 0.93f, 0.82f), fog = new Color(0.72f, 0.77f, 0.83f), sunFog = new Color(1f, 0.90f, 0.74f), skyTint = new Color(0.52f, 0.56f, 0.62f) },
+            new DayLook { elev = 36f, azim = 228f, sunI = 1.85f, temp = 7f, exposure = 0.42f, fogDensity = 0.00026f, fogFalloff = 0.010f, sunGlow = 0.5f,
+                          sun = new Color(1f, 0.93f, 0.82f), fog = new Color(0.68f, 0.76f, 0.86f), sunFog = new Color(1f, 0.90f, 0.74f), skyTint = new Color(0.44f, 0.53f, 0.66f) },
             // Abend: tief im Westen, orange, lange Schatten
             new DayLook { elev = 8f, azim = 278f, sunI = 1.3f, temp = 20f, exposure = 0.6f, fogDensity = 0.0005f, fogFalloff = 0.012f, sunGlow = 1f,
                           sun = new Color(1f, 0.62f, 0.38f), fog = new Color(0.78f, 0.68f, 0.62f), sunFog = new Color(1f, 0.66f, 0.38f), skyTint = new Color(0.58f, 0.52f, 0.52f) },
@@ -241,7 +241,7 @@ namespace PanzerSim
             if (sky != null && on) RenderSettings.skybox = sky;
             RenderSettings.sun = sun;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Skybox;
-            RenderSettings.ambientIntensity = (on ? 1.1f : 1f) * (IsNight ? 0.45f : Mathf.Lerp(1f, 0.85f, WeatherGrey));
+            RenderSettings.ambientIntensity = (on ? 0.95f : 1f) * (IsNight ? 0.45f : Mathf.Lerp(1f, 0.85f, WeatherGrey));
             DynamicGI.UpdateEnvironment();
             UpdateFog();
             if (probe != null) RenderReflections();   // Tageszeit geaendert: Spiegelung neu

@@ -627,7 +627,7 @@ namespace PanzerSim
         void BuildWater(Transform root)
         {
             if (NetSync.Headless) return;
-            var mat = new Material(GameMap.Mat(new Color(0.20f, 0.32f, 0.33f)));
+            var mat = TerrainKit.WaterMaterial(new Color(0.20f, 0.32f, 0.33f));
             if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.92f);
             var parent = new GameObject("Gewaesser").transform; parent.SetParent(root, false);
             foreach (var rv in rivers)
