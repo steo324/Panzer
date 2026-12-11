@@ -437,6 +437,51 @@ namespace PanzerSim
                 }
             }
 
+            /// <summary>
+            /// Astetage einer Fichte (nah): einzelne Zweige als Sternzacken, die vom Stamm erst leicht steigen und dann
+            /// nach aussen haengen (Bogen ueber einen Mittelring). Zacken ungleich lang, Spitzen heller (junge Triebe),
+            /// Mitte leicht versetzt - dadurch keine glatten Kegel mehr.
+            /// </summary>
+            public void Frond(Vector3 c, float rad, float hgt, int arms, Color col, bool under)
+            {
+                int apex = Add(c + Vector3.up * hgt, Vector3.up, col * 0.95f, 0.8f, 1f);
+                float rot = Rnd(0f, Mathf.PI * 2f);
+                int n = arms * 2;
+                int mid0 = v.Count;
+                var dirs = new Vector3[n]; var lens = new float[n];
+                for (int k = 0; k < n; k++)
+                {
+                    float ang = rot + k * Mathf.PI * 2f / n + Rnd(-0.12f, 0.12f);
+                    dirs[k] = new Vector3(Mathf.Cos(ang), 0f, Mathf.Sin(ang));
+                    lens[k] = rad * ((k & 1) == 0 ? Rnd(0.85f, 1.15f) : Rnd(0.42f, 0.55f));   // Zweig / Luecke
+                }
+                float rel = Mathf.Clamp01(c.y / H);
+                for (int k = 0; k < n; k++)   // Mittelring: Zweig auf halber Laenge, etwas unter der Spitze der Etage
+                {
+                    Vector3 p = c + dirs[k] * lens[k] * 0.5f + Vector3.up * (hgt * 0.42f);
+                    Add(p, dirs[k] * 0.55f + Vector3.up * 0.85f, col * 0.92f, Mathf.Lerp(0.5f, 0.85f, rel), 0.8f);
+                }
+                int tip0 = v.Count;
+                for (int k = 0; k < n; k++)   // Spitzenring: haengt unter den Ansatz
+                {
+                    bool arm = (k & 1) == 0;
+                    Vector3 p = c + dirs[k] * lens[k] - Vector3.up * (arm ? rad * Rnd(0.16f, 0.26f) : rad * 0.02f);
+                    Color tip = arm ? Color.Lerp(col, col * new Color(1.55f, 1.5f, 1.05f), 0.55f) : col * 0.8f;
+                    Add(p, dirs[k] * 0.9f + Vector3.up * 0.45f, tip, Mathf.Lerp(0.62f, 1f, rel + 0.2f), 1f);
+                }
+                for (int k = 0; k < n; k++)
+                {
+                    int m0 = mid0 + k, m1 = mid0 + (k + 1) % n, t0 = tip0 + k, t1 = tip0 + (k + 1) % n;
+                    t.Add(apex); t.Add(m1); t.Add(m0);
+                    t.Add(m0); t.Add(m1); t.Add(t1); t.Add(m0); t.Add(t1); t.Add(t0);
+                }
+                if (under)
+                {
+                    int inner = Add(c + Vector3.up * (hgt * 0.1f), Vector3.down, col * 0.45f, 0.3f, 0.6f);
+                    for (int k = 0; k < n; k++) { t.Add(inner); t.Add(tip0 + k); t.Add(tip0 + (k + 1) % n); }
+                }
+            }
+
             public Mesh Make(string name)
             {
                 var m = new Mesh { name = name };
@@ -467,6 +512,34 @@ namespace PanzerSim
                     b.H = 24f;
                     Color needle = new Color(0.10f, 0.20f, 0.11f);
                     if (lod < 2) b.Tube(Vector3.zero, new Vector3(0f, 22f, 0f), 0.30f, 0.05f, lod == 0 ? 6 : 4, 1, BarkDark);
+                    if (lod == 0)
+                    {
+                        // nah: 13 Etagen aus haengenden Zweigen, unregelmaessig verteilt
+                        const int nt = 13;
+                        for (int i = 0; i < nt; i++)
+                        {
+                            float f = i / (float)(nt - 1);
+                            float y = 2.4f + Mathf.Pow(f, 0.95f) * 18.6f + b.Rnd(-0.25f, 0.25f);
+                            float rad = Mathf.Lerp(4.0f, 0.7f, Mathf.Pow(f, 0.85f)) * b.Rnd(0.9f, 1.08f);
+                            float hgt = i == nt - 1 ? 24f - y : Mathf.Lerp(2.6f, 1.9f, f);
+                            var c = new Vector3(b.Rnd(-0.12f, 0.12f), y, b.Rnd(-0.12f, 0.12f));
+                            int arms = i < nt - 3 ? 8 : 6;
+                            b.Frond(c, rad, hgt, arms, needle * Mathf.Lerp(0.85f, 1.12f, f) * b.Rnd(0.93f, 1.07f), true);
+                        }
+                        break;
+                    }
+                    if (lod == 1)
+                    {
+                        for (int i = 0; i < 6; i++)
+                        {
+                            float f = i / 5f;
+                            float y = 2.6f + f * 18f;
+                            float rad = Mathf.Lerp(3.9f, 0.8f, Mathf.Pow(f, 0.85f));
+                            float hgt = i == 5 ? 24f - y : Mathf.Lerp(4.4f, 3.4f, f);
+                            b.Frond(new Vector3(0f, y, 0f), rad, hgt, 6, needle * Mathf.Lerp(0.88f, 1.1f, f), true);
+                        }
+                        break;
+                    }
                     int tiers = lod == 0 ? 9 : lod == 1 ? 4 : 2, sides = lod == 0 ? 10 : lod == 1 ? 7 : 6;
                     for (int i = 0; i < tiers; i++)
                     {

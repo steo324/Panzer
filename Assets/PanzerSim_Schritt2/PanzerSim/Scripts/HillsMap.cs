@@ -349,8 +349,7 @@ namespace PanzerSim
                     PlainsMap.Layer(PlainsMap.NoiseTex(new Color(0.45f, 0.36f, 0.25f), new Color(0.35f, 0.27f, 0.18f), 13), 5f),
                     PlainsMap.Layer(PlainsMap.NoiseTex(new Color(0.26f, 0.38f, 0.15f), new Color(0.20f, 0.30f, 0.10f), 17), 12f),
                 };
-                var sh = Shader.Find("Universal Render Pipeline/Terrain/Lit");
-                if (sh != null) { tm = new Material(sh); if (hd) PlainsMap.SetTerrainDetail(tm, GameSettings.Effects >= 1); }
+                tm = PlainsMap.TerrainMaterial(hd);
             }
             var parent = new GameObject("Gelaende").transform; parent.SetParent(root, false);
             for (int tz = 0; tz < Tiles; tz++)
@@ -393,7 +392,7 @@ namespace PanzerSim
                     t.groupingID = 7; t.allowAutoConnect = true;
                     t.heightmapPixelError = 6f;
                     t.basemapDistance = 1200f;
-                    if (tm != null) t.materialTemplate = tm;
+                    PlainsMap.ApplyTerrainMaterial(t, tm);
                 }
             Terrain.SetConnectivityDirty();
             Physics.SyncTransforms();

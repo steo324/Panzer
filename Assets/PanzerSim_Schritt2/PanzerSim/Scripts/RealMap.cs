@@ -257,8 +257,7 @@ namespace PanzerSim
                 PlainsMap.Layer(PlainsMap.NoiseTex(new Color(0.45f, 0.36f, 0.25f), new Color(0.35f, 0.27f, 0.18f), 13), 5f),
                 asphalt,
             };
-            var sh = Shader.Find("Universal Render Pipeline/Terrain/Lit");
-            if (sh != null) { terrainMat = new Material(sh); if (hd) PlainsMap.SetTerrainDetail(terrainMat, GameSettings.Effects >= 1); }
+            terrainMat = PlainsMap.TerrainMaterial(hd, new Vector4(1f, 0f, 0f, 0f));   // Bodenart 3 ist hier Asphalt
         }
 
         /// <summary>Steigung (Hoehe pro Meter) aus dem Hoehenraster an dieser Stelle.</summary>
@@ -333,7 +332,7 @@ namespace PanzerSim
                     go.transform.position = new Vector3(x0, 0f, z0);
                     var t = go.GetComponent<Terrain>();
                     t.groupingID = 9; t.allowAutoConnect = true; t.heightmapPixelError = 4f; t.basemapDistance = 1500f;
-                    if (terrainMat != null) t.materialTemplate = terrainMat;
+                    PlainsMap.ApplyTerrainMaterial(t, terrainMat);
                 }
             Terrain.SetConnectivityDirty();
             Physics.SyncTransforms();
@@ -389,7 +388,7 @@ namespace PanzerSim
             var col = go.GetComponent<TerrainCollider>(); if (col != null) Object.Destroy(col);
             var t = go.GetComponent<Terrain>();
             t.heightmapPixelError = 12f; t.basemapDistance = 0f; t.castShadows = false;
-            if (terrainMat != null) t.materialTemplate = new Material(terrainMat);
+            if (terrainMat != null) PlainsMap.ApplyTerrainMaterial(t, new Material(terrainMat));
         }
 
         // ---------------- Gebaeude ----------------

@@ -473,7 +473,7 @@ namespace PanzerSim
             var col = go.GetComponent<TerrainCollider>(); if (col != null) Object.Destroy(col);
             var t = go.GetComponent<Terrain>();
             t.heightmapPixelError = 10f; t.basemapDistance = 0f; t.castShadows = false;
-            if (tm != null) t.materialTemplate = new Material(tm);
+            if (tm != null) PlainsMap.ApplyTerrainMaterial(t, new Material(tm));
         }
 
         // ---------------- Gebaeude ----------------

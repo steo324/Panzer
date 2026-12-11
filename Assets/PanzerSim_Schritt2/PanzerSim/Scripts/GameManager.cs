@@ -953,7 +953,7 @@ namespace PanzerSim
             GUI.Label(new Rect(60, H - 102, 1600, 26),
                 "Tiger II von maximus0075550 (sketchfab.com/maximus0075550)  ·  KV-1, IS-1/2/3, T-10(M), T-34, T-34-85 (1944), T-44(-100), T-54, T-55A von snrnsrk5 (sketchfab.com/snrnsrk5)  ·  Panzerhaubitze 2000 von gogiart (sketchfab.com/agt14032013)  ·  KV-2 von Yury Misiyuk (sketchfab.com/Tim0)  ·  Cromwell von 4MK1LL1CK (sketchfab.com/4MK1LL1CK)  ·  Churchill VII von D_U (sketchfab.com/DU1701)  ·  M10 von Sankocho_DePoligonos (sketchfab.com/sankocho)  ·  Golf IV R32 von ddiaz-design (sketchfab.com/ddiaz-design, CC BY-NC-SA 4.0)  ·  Weizenbueschel von ebmclachlan (sketchfab.com/ebmclachlan)  ·  alle fuer das Spiel angepasst (gerigged, Kette ersetzt, Tiger bemalt)  ·  Lizenz: creativecommons.org/licenses/by/4.0  ·  Details: CREDITS.md", small);
             GUI.Label(new Rect(60, H - 76, 1400, 26),
-                "CC0: Weizenhalme ffish.asia / floraZia.com  ·  Bodentexturen ambientCG.com  ·  Kartendaten (c) OpenStreetMap-Mitwirkende (ODbL)  ·  Gelaende: Geobasis NRW (dl-de/zero-2-0)", small);
+                "CC0: Weizenhalme ffish.asia / floraZia.com  ·  Bodentexturen ambientCG.com  ·  Haustexturen Poly Haven  ·  Kartendaten (c) OpenStreetMap-Mitwirkende (ODbL)  ·  Gelaende: Geobasis NRW (dl-de/zero-2-0)", small);
             GUI.Label(new Rect(60, H - 50, 900, 30),
                 "Im Spiel: Esc = Pause  ·  W/A/S/D fahren  ·  Maus zielen  ·  Linksklick Kanone  ·  Rechtsklick MG  ·  Shift Visier  ·  X Ansicht  ·  G reparieren  ·  F3 Dev-Anzeige", small);
         }

@@ -49,6 +49,7 @@ CC BY von einem anderen Konto wurde bewusst nicht als Quelle verwendet.)
 
 - Weizenhalme: ffish.asia / floraZia.com
 - Bodentexturen: ambientCG.com
+- Haustexturen (Putz, Dachziegel, Holz, Stein): [Poly Haven](https://polyhaven.com/license) – white_plaster_rough_01, clay_roof_tiles_02, wood_planks_grey, rock_face_03; im Spiel mit Fenstern und Fugen zu Fassaden verrechnet
 
 ## Eigene Arbeit
 

@@ -312,13 +312,7 @@ namespace PanzerSim
             tgo.transform.SetParent(root, false);
             tgo.transform.position = new Vector3(-Size / 2f, 0f, -Size / 2f);
             terrain = tgo.GetComponent<Terrain>();
-            var sh = Shader.Find("Universal Render Pipeline/Terrain/Lit");
-            if (sh != null)
-            {
-                var tm = new Material(sh);
-                if (hd) SetTerrainDetail(tm, GameSettings.Effects >= 1);
-                terrain.materialTemplate = tm;
-            }
+            ApplyTerrainMaterial(terrain, TerrainMaterial(hd));
             terrain.basemapDistance = 1500f;
             Physics.SyncTransforms();
         }
@@ -376,6 +370,39 @@ namespace PanzerSim
             else { m.DisableKeyword("_NORMALMAP"); m.DisableKeyword("_MASKMAP"); m.DisableKeyword("_TERRAIN_BLEND_HEIGHT"); }
             m.SetFloat("_EnableHeightBlend", on ? 1f : 0f);
             m.SetFloat("_HeightTransition", 0.25f);
+        }
+
+        /// <summary>
+        /// Gelaende-Material: mit HD-Bodentexturen der eigene Shader "Gelaende" (Grossflecken, kein Kachelmuster, Erde an Hangen),
+        /// sonst URP-Terrain/Lit. grass = welche der vier Bodenarten Wiese sind (Standard: 0 und 3).
+        /// </summary>
+        public static Material TerrainMaterial(bool hd, Vector4? grass = null)
+        {
+            if (hd)
+            {
+                var cs = Shader.Find("PanzerSim/Gelaende");
+                if (cs == null) cs = Resources.Load<Shader>("Shaders/Gelaende");
+                if (cs != null && cs.isSupported)
+                {
+                    var m = new Material(cs) { name = "Gelaende" };
+                    m.SetFloat("_Detail", GameSettings.Effects >= 1 ? 1f : 0f);
+                    m.SetVector("_GrassMask", grass ?? new Vector4(1f, 0f, 0f, 1f));
+                    return m;
+                }
+            }
+            var sh = Shader.Find("Universal Render Pipeline/Terrain/Lit");
+            if (sh == null) return null;
+            var tm = new Material(sh);
+            if (hd) SetTerrainDetail(tm, GameSettings.Effects >= 1);
+            return tm;
+        }
+
+        /// <summary>Material ans Terrain haengen; der eigene Gelaende-Shader braucht das Netz ohne Instancing.</summary>
+        public static void ApplyTerrainMaterial(Terrain t, Material m)
+        {
+            if (t == null || m == null) return;
+            t.materialTemplate = m;
+            if (m.shader != null && m.shader.name == "PanzerSim/Gelaende") t.drawInstanced = false;
         }
 
         internal static TerrainLayer Layer(Texture2D tex, float tile)

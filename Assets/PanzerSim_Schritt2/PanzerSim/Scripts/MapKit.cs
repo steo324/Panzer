@@ -344,7 +344,7 @@ namespace PanzerSim
 
         // ---- Materialien und Texturen (im Code) ----
         static readonly Dictionary<long, Material> matCache = new Dictionary<long, Material>();
-        static Texture2D[] texs;
+        static Texture2D[] texs, nrms;
 
         static Material GetMaterial(Color c, int tex)
         {
@@ -357,6 +357,12 @@ namespace PanzerSim
             {
                 EnsureTextures();
                 if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", texs[tex]); else m.mainTexture = texs[tex];
+                if (nrms[tex] != null && m.HasProperty("_BumpMap"))
+                {
+                    m.SetTexture("_BumpMap", nrms[tex]);
+                    m.SetFloat("_BumpScale", 1f);
+                    m.EnableKeyword("_NORMALMAP");
+                }
             }
             if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", tex == TexSlate ? 0.2f : 0.06f);
             matCache[key] = m;
@@ -380,6 +386,8 @@ namespace PanzerSim
                 if (frame || bar || sill) return frameC;
                 return wallC;
             }
+            nrms = new Texture2D[9];
+            if (EnsurePhotoTextures(Window)) return;
             texs[TexPlaster] = Make(128, (x, y) => { float u = x / 128f, v = y / 128f; Color p = Color.white * (0.92f + N(0.06f)); p.a = 1f; return Window(u, v, p, new Color(0.96f, 0.96f, 0.94f)); });
             texs[TexBrick] = Make(128, (x, y) =>
             {
@@ -430,6 +438,109 @@ namespace PanzerSim
             });
         }
 
+        /// <summary>
+        /// Fassaden, Dach, Holz und Stein aus Fotos (Resources/Haus, CC0 Poly Haven): nur die Helligkeit wird genommen
+        /// (die Farbe kommt weiter vom Material), Fenster/Fugen kommen darueber. Zu jeder Textur eine Normal Map aus
+        /// der Helligkeit (Fugen und Glas liegen tiefer). false = keine Fotos, dann die alten Muster im Code.
+        /// </summary>
+        static bool EnsurePhotoTextures(System.Func<float, float, Color, Color, Color> window)
+        {
+            const int S = 512;
+            var putz = Photo("Haus/Putz", S, 1.6f);
+            var dach = Photo("Haus/Dachziegel", S, 1.5f);
+            var holz = Photo("Haus/Holz", S, 1.4f);
+            var stein = Photo("Haus/Stein", S, 1.3f);
+            if (putz == null || dach == null || holz == null || stein == null) return false;
+            var r = new System.Random(11);
+            float N(float a) => (float)(r.NextDouble() - 0.5) * a;
+            Color G(float s) => new Color(s, s, s, 1f);
+            // Putz-Fassade: Foto + leichte Schmutzfahnen unter den Fenstern und am Sockel
+            texs[TexPlaster] = Make(S, (x, y) =>
+            {
+                float u = x / (float)S, v = y / (float)S;
+                float dirt = (u > 0.33f && u < 0.67f && v < 0.28f ? (0.28f - v) * 0.35f : 0f);
+                return window(u, v, G(0.9f + putz[y * S + x] * 0.12f - dirt), new Color(0.95f, 0.95f, 0.93f));
+            });
+            // Ziegelmauer: Fugenmuster im Code, je Stein eigene Helligkeit, Oberflaeche aus dem Putzfoto (rau)
+            System.Func<int, int, Color> brick = (x, y) =>
+            {
+                int row = y / 20; int ox = (row & 1) * 24;
+                bool joint = (y % 20) < 3 || ((x + ox) % 48) < 3;
+                if (joint) return G(0.74f + putz[y * S + x] * 0.06f);
+                int bx = (x + ox) / 48;
+                float s = 0.80f + Mathf.Sin(bx * 12.9898f + row * 78.233f) * 0.09f + putz[y * S + x] * 0.10f;
+                return G(s);
+            };
+            texs[TexBrick] = Make(S, (x, y) => window(x / (float)S, y / (float)S, brick(x, y), new Color(0.92f, 0.90f, 0.84f)));
+            texs[TexBrickPlain] = Make(S, (x, y) => brick(x, y));
+            // Dachziegel: Foto ist bereits kachelbar, zweimal pro Feld
+            texs[TexRoof] = Make(S, (x, y) => G(0.82f + dach[((y * 2) % S) * S + (x * 2) % S] * 0.22f));
+            texs[TexWood] = Make(S, (x, y) => window(x / (float)S, y / (float)S, G(0.74f + holz[y * S + x] * 0.22f), new Color(0.95f, 0.93f, 0.88f)));
+            texs[TexStone] = Make(S, (x, y) => G(0.80f + stein[y * S + x] * 0.25f));
+            texs[TexCobble] = Make(S, (x, y) =>
+            {
+                int row = y / 20; int ox = (row & 1) * 12;
+                int col = (x + ox) / 24;
+                bool joint = (y % 20) < 2 || ((x + ox) % 24) < 2;
+                float s = joint ? 0.42f : 0.78f + Mathf.Sin(col * 12.9898f + row * 78.233f) * 0.12f + stein[y * S + x] * 0.12f;
+                return new Color(s * 1.02f, s, s * 0.94f, 1f);
+            });
+            texs[TexSlate] = Make(S / 2, (x, y) =>
+            {
+                int row = y / 12; int ox = (row % 2) * 10;
+                bool gap = (y % 12) < 1 || ((x + ox) % 20) < 1;
+                float s = gap ? 0.55f : 0.88f + N(0.04f) + stein[(y * 2) * S + x * 2] * 0.08f;
+                return G(s);
+            });
+            float[] strength = { 0f, 2.5f, 4f, 5f, 3f, 4f, 3f, 5f, 4f };
+            for (int i = 1; i < 9; i++) nrms[i] = NormalFrom(texs[i], strength[i]);
+            return true;
+        }
+
+        /// <summary>Foto als Helligkeit -mittelwertfrei, auf n x n verkleinert, Kontrast k. null = fehlt.</summary>
+        static float[] Photo(string path, int n, float k)
+        {
+            var t = Resources.Load<Texture2D>(path);
+            if (t == null || !t.isReadable) return null;
+            var px = t.GetPixels32();
+            int w = t.width, h = t.height;
+            var res = new float[n * n];
+            double sum = 0;
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    // Kasten-Mittel ueber den Quellbereich (Foto groesser als Ziel)
+                    int x0 = x * w / n, x1 = Mathf.Max(x0 + 1, (x + 1) * w / n), y0 = y * h / n, y1 = Mathf.Max(y0 + 1, (y + 1) * h / n);
+                    float a = 0f; int c = 0;
+                    for (int yy = y0; yy < y1; yy++)
+                        for (int xx = x0; xx < x1; xx++) { var p = px[yy * w + xx]; a += (p.r * 0.30f + p.g * 0.59f + p.b * 0.11f) / 255f; c++; }
+                    res[y * n + x] = a / c; sum += a / c;
+                }
+            float mean = (float)(sum / res.Length);
+            for (int i = 0; i < res.Length; i++) res[i] = (res[i] - mean) * k;
+            return res;
+        }
+
+        /// <summary>Normal Map aus der Helligkeit (hell = erhaben), kachelbar.</summary>
+        static Texture2D NormalFrom(Texture2D src, float strength)
+        {
+            if (src == null) return null;
+            int n = src.width;
+            var c = src.GetPixels();
+            var px = new Color[n * n];
+            float L(int x, int y) { var p = c[((y + n) % n) * n + (x + n) % n]; return p.r * 0.3f + p.g * 0.59f + p.b * 0.11f; }
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float dx = (L(x + 1, y) - L(x - 1, y)) * strength, dy = (L(x, y + 1) - L(x, y - 1)) * strength;
+                    var nn = new Vector3(-dx, -dy, 1f).normalized;
+                    px[y * n + x] = new Color(nn.x * 0.5f + 0.5f, nn.y * 0.5f + 0.5f, nn.z * 0.5f + 0.5f, 1f);
+                }
+            var t = new Texture2D(n, n, TextureFormat.RGBA32, true, true) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 4 };
+            t.SetPixels(px); t.Apply(true, true);
+            return t;
+        }
+
         static Texture2D Make(int n, System.Func<int, int, Color> f)
         {
             var t = new Texture2D(n, n, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 4 };
@@ -463,8 +574,7 @@ namespace PanzerSim
                 PlainsMap.Layer(PlainsMap.NoiseTex(new Color(0.45f, 0.36f, 0.25f), new Color(0.35f, 0.27f, 0.18f), 13), 5f),
                 PlainsMap.Layer(PlainsMap.NoiseTex(new Color(0.26f, 0.38f, 0.15f), new Color(0.20f, 0.30f, 0.10f), 17), 12f),
             };
-            var sh = Shader.Find("Universal Render Pipeline/Terrain/Lit");
-            if (sh != null) { tm = new Material(sh); if (hd) PlainsMap.SetTerrainDetail(tm, GameSettings.Effects >= 1); }
+            tm = PlainsMap.TerrainMaterial(hd);
             return layers;
         }
 
@@ -535,7 +645,7 @@ namespace PanzerSim
                     t.groupingID = group; t.allowAutoConnect = true;
                     t.heightmapPixelError = pixelError;
                     t.basemapDistance = 1200f;
-                    if (tm != null) t.materialTemplate = tm;
+                    PlainsMap.ApplyTerrainMaterial(t, tm);
                 }
             Terrain.SetConnectivityDirty();
             Physics.SyncTransforms();
